@@ -28,6 +28,10 @@ No backend and no contract. An invoice is a payment link (`?to&amount&ref&memo`)
 
 No contract. Percentages (2 decimals, basis points) split one total into per-recipient raw amounts (`src/lib/split.ts`, leftover dust goes to the largest share). Payouts are sequential ERC-20 transfers, each wallet-approved; partial failure is resumable and an unconfirmed result blocks auto-retry to avoid double pay. An atomic one-transaction splitter would need a contract the user deploys to mainnet themselves.
 
+## Swap
+
+Circle App Kit (`@circle-fin/app-kit`, lazy-loaded) swaps keyless from the user's browser wallet via the viem provider adapter; no API key. On Arc the service accepts only USDC, EURC and cirBTC. Estimates verified against the live service; swaps are never auto-executed. EURC/cirBTC addresses live in `.env` as VITE_ARC_EURC_ADDRESS / VITE_ARC_CIRBTC_ADDRESS (symbol and decimals verified onchain: EURC 6, cirBTC 8).
+
 ## Key Files
 
 - `src/App.tsx` - Main application logic

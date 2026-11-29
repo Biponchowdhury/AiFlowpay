@@ -12,6 +12,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Receive USDC with a QR code, copy and share, and shareable payment requests
 - Merchant gateway: create fixed-amount payment links and QR codes, customers pay USDC straight to your wallet, and each invoice shows as paid once a matching onchain payment arrives. Invoices are stored in your browser only
 - Payment splitter: divide one USDC amount between up to 10 wallets by percentage, with a review screen and per-payout progress. Each payout is a separate transfer you approve in your wallet
+- Swap USDC, EURC and cirBTC on Arc Mainnet with a live quote, fees, minimum received and slippage control, signed in your own wallet
 - Activity page with All, Sent and Received filters, plus a recent-activity preview on Home, read from Arc Mainnet
 
 On Arc, USDC is also the gas token, so there is one USDC balance and network fees are paid from it.
@@ -33,6 +34,8 @@ bun run check
 
 ### Environment variables
 
+- `VITE_ARC_EURC_ADDRESS`: EURC token contract address on Arc Mainnet (used by Swap)
+- `VITE_ARC_CIRBTC_ADDRESS`: cirBTC token contract address on Arc Mainnet (used by Swap)
 - `VITE_ARC_RPC_URL` (optional): override the Arc Mainnet RPC endpoint (https only). The app verifies it reports chain ID 5042 and disables sending if it does not.
 
 ## Notes

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users, ArrowLeftRight } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
 import { readMemo, REF_PATTERN } from '@/lib/invoice'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
@@ -11,9 +11,11 @@ import { History, type HistoryFilter } from '@/components/History'
 import { MerchantPanel } from '@/components/MerchantPanel'
 import { ReceivePanel } from '@/components/ReceivePanel'
 import { SplitPanel } from '@/components/SplitPanel'
+
+const SwapPanel = lazy(() => import('@/components/SwapPanel'))
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split'
+type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split' | 'swap'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
 function readRequest(): { to: string; amount: string; checkout?: { ref: string; memo: string } } {
@@ -61,11 +63,12 @@ const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
   { id: 'activity', label: 'Activity', Icon: Activity },
   { id: 'merchant', label: 'Merchant', Icon: Store },
   { id: 'split', label: 'Split', Icon: Users },
+  { id: 'swap', label: 'Swap', Icon: ArrowLeftRight },
 ]
 
 function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return (
-    <nav className="mb-4 grid grid-cols-6 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
+    <nav className="mb-4 grid grid-cols-7 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
         const active = view === id
         return (
@@ -74,7 +77,7 @@ function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void
             type="button"
             onClick={() => onChange(id)}
             aria-current={active ? 'page' : undefined}
-            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
+            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
             style={{
               background: active ? 'var(--surface-strong)' : 'transparent',
               color: active ? 'var(--ink)' : 'var(--muted)',
@@ -196,6 +199,17 @@ export default function App() {
             {view === 'activity' && <ActivityView />}
             {view === 'merchant' && <MerchantPanel />}
             {view === 'split' && !rpcMismatch && <SplitPanel />}
+            {view === 'swap' && !rpcMismatch && (
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--muted)' }}>
+                    <Loader2 className="size-4 animate-spin" /> Loading swap...
+                  </div>
+                }
+              >
+                <SwapPanel />
+              </Suspense>
+            )}
           </main>
         )}
       </div>
