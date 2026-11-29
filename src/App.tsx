@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
 import { readMemo, REF_PATTERN } from '@/lib/invoice'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
@@ -10,9 +10,10 @@ import { ConnectButton, Header } from '@/components/Header'
 import { History, type HistoryFilter } from '@/components/History'
 import { MerchantPanel } from '@/components/MerchantPanel'
 import { ReceivePanel } from '@/components/ReceivePanel'
+import { SplitPanel } from '@/components/SplitPanel'
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant'
+type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
 function readRequest(): { to: string; amount: string; checkout?: { ref: string; memo: string } } {
@@ -59,11 +60,12 @@ const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
   { id: 'receive', label: 'Receive', Icon: ArrowDownLeft },
   { id: 'activity', label: 'Activity', Icon: Activity },
   { id: 'merchant', label: 'Merchant', Icon: Store },
+  { id: 'split', label: 'Split', Icon: Users },
 ]
 
 function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return (
-    <nav className="mb-4 grid grid-cols-5 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
+    <nav className="mb-4 grid grid-cols-6 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
         const active = view === id
         return (
@@ -193,6 +195,7 @@ export default function App() {
             {view === 'receive' && <ReceivePanel onBack={() => setView('home')} />}
             {view === 'activity' && <ActivityView />}
             {view === 'merchant' && <MerchantPanel />}
+            {view === 'split' && !rpcMismatch && <SplitPanel />}
           </main>
         )}
       </div>

@@ -24,6 +24,10 @@ AiFlowpay: send and receive USDC on Arc Mainnet. Transfers call the existing USD
 
 No backend and no contract. An invoice is a payment link (`?to&amount&ref&memo`). Payers send a normal USDC transfer with an 12-byte tag (`AFPY` + 8-byte ref) appended to the calldata; the USDC contract ignores trailing bytes (estimateGas verified on mainnet RPC). Paid status = an incoming transfer of the exact amount whose tx input carries the ref. Invoices live in localStorage per wallet. Scanning depth is limited by the history window.
 
+## Payment splitter
+
+No contract. Percentages (2 decimals, basis points) split one total into per-recipient raw amounts (`src/lib/split.ts`, leftover dust goes to the largest share). Payouts are sequential ERC-20 transfers, each wallet-approved; partial failure is resumable and an unconfirmed result blocks auto-retry to avoid double pay. An atomic one-transaction splitter would need a contract the user deploys to mainnet themselves.
+
 ## Key Files
 
 - `src/App.tsx` - Main application logic
