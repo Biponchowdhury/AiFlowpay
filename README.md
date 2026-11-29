@@ -1,6 +1,6 @@
 # AiFlowpay
 
-A simple wallet app for sending and receiving USDC on Arc Mainnet. Connect MetaMask or another EVM wallet, send USDC, share your address or a payment request, and see your real USDC transaction history.
+A simple wallet app for sending and receiving USDC on Arc Mainnet, with payment links for merchants. Connect MetaMask or another EVM wallet, send USDC, share your address or a payment request, and see your real USDC transaction history.
 
 Built with [Arc Studio](https://studio.arc.io)
 
@@ -10,6 +10,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Detects the connected network and offers a one-click switch to Arc Mainnet
 - Send USDC with address and amount checks, a fee estimate, a review screen, and pending, success or failed status with an explorer link
 - Receive USDC with a QR code, copy and share, and shareable payment requests
+- Merchant gateway: create fixed-amount payment links and QR codes, customers pay USDC straight to your wallet, and each invoice shows as paid once a matching onchain payment arrives. Invoices are stored in your browser only
 - Activity page with All, Sent and Received filters, plus a recent-activity preview on Home, read from Arc Mainnet
 
 On Arc, USDC is also the gas token, so there is one USDC balance and network fees are paid from it.

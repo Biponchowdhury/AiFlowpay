@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
+import { useAccount, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { erc20Abi, isAddress, isAddressEqual, zeroAddress, type Address } from 'viem'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,13 +10,21 @@ import { describeError, shortAddress } from '@/lib/format'
 import { displayUsdc } from '@/lib/usdc'
 import { useUsdcBalance } from '@/hooks/useUsdcBalance'
 import { useNetworkFee } from '@/hooks/useNetworkFee'
+import { encodeInvoiceTransfer } from '@/lib/invoice'
 import { TxStatus, type TxState } from '@/components/TxStatus'
 
 type Stage = 'form' | 'review' | 'status'
 
+export interface CheckoutLock {
+  ref: string
+  memo: string
+}
+
 interface Props {
   initialTo?: string
   initialAmount?: string
+  /** Merchant checkout: recipient and amount are fixed and an invoice reference is attached. */
+  checkout?: CheckoutLock
   onBack: () => void
 }
 
@@ -37,13 +45,14 @@ function parseInput(value: string): { value?: Amount; error?: string } {
 /** Fee in the 18-decimal native view, shown with six decimals. */
 const feeText = (fee: Amount) => (fee.isPositive() && fee.toFixed(6) === '0.000000' ? '< 0.000001' : fee.toFixed(6))
 
-export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props) {
+export function SendPanel({ initialTo = '', initialAmount = '', checkout, onBack }: Props) {
   const { address, chainId } = useAccount()
   const wrongChain = chainId !== ARC_CHAIN_ID
   const { switchChain, isPending: switching } = useSwitchChain()
   const queryClient = useQueryClient()
   const { amount: balance, refetch: refetchBalance } = useUsdcBalance()
   const { writeContractAsync } = useWriteContract()
+  const { sendTransactionAsync } = useSendTransaction()
 
   const [to, setTo] = useState(initialTo)
   const [amountText, setAmountText] = useState(initialAmount)
@@ -76,6 +85,7 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
     from: address,
     to: validTo ?? address,
     raw: estimateRaw,
+    invoiceRef: checkout?.ref,
     enabled: !wrongChain && !!address && stage !== 'status',
   })
   const fee = feeQuery.data?.fee
@@ -110,13 +120,19 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
     setSent({ to: validTo, amount: displayUsdc(value) })
     setStage('status')
     try {
-      const txHash = await writeContractAsync({
-        address: USDC_ADDRESS,
-        abi: erc20Abi,
-        functionName: 'transfer',
-        args: [validTo, value.raw],
-        chainId: ARC_CHAIN_ID,
-      })
+      const txHash = checkout
+        ? await sendTransactionAsync({
+            to: USDC_ADDRESS,
+            data: encodeInvoiceTransfer(validTo, value.raw, checkout.ref),
+            chainId: ARC_CHAIN_ID,
+          })
+        : await writeContractAsync({
+            address: USDC_ADDRESS,
+            abi: erc20Abi,
+            functionName: 'transfer',
+            args: [validTo, value.raw],
+            chainId: ARC_CHAIN_ID,
+          })
       setHash(txHash)
     } catch (error) {
       const info = describeError(error)
@@ -143,8 +159,10 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
     lock.current = false
     setHash(undefined)
     setSubmitError(undefined)
-    setTo('')
-    setAmountText('')
+    if (!checkout) {
+      setTo('')
+      setAmountText('')
+    }
     setStage('form')
   }
 
@@ -207,6 +225,12 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
             <dt style={{ color: 'var(--muted)' }}>To</dt>
             <dd className="mono break-all text-right text-xs">{validTo}</dd>
           </div>
+          {checkout?.memo && (
+            <div className="flex justify-between gap-3">
+              <dt style={{ color: 'var(--muted)' }}>For</dt>
+              <dd className="text-right">{checkout.memo}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt style={{ color: 'var(--muted)' }}>Network</dt>
             <dd className="font-semibold">{NETWORK_NAME}</dd>
@@ -241,7 +265,8 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
       <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
         <ArrowLeft className="size-4" /> Back
       </button>
-      <h2 className="display text-2xl font-bold">Send USDC</h2>
+      <h2 className="display text-2xl font-bold">{checkout ? 'Pay invoice' : 'Send USDC'}</h2>
+      {checkout?.memo && <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{checkout.memo}</p>}
 
       <div className="mt-5">
         <label htmlFor="recipient" className="label">Recipient address</label>
@@ -250,6 +275,7 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
             id="recipient"
             value={to}
             onChange={(event) => setTo(event.target.value)}
+            readOnly={!!checkout}
             placeholder="0x..."
             autoComplete="off"
             autoCapitalize="off"
@@ -271,15 +297,20 @@ export function SendPanel({ initialTo = '', initialAmount = '', onBack }: Props)
               const next = event.target.value.replace(/,/g, '.')
               if (/^\d*\.?\d*$/.test(next)) setAmountText(next)
             }}
+            readOnly={!!checkout}
             placeholder="0.00"
             autoComplete="off"
             className="field display text-4xl font-bold tabular-nums"
           />
           <div className="mt-2 flex items-center justify-between text-xs">
             <span style={{ color: 'var(--subtle)' }}>USDC</span>
-            <button type="button" onClick={setMax} disabled={!balance || !balance.isPositive()} className="font-semibold disabled:opacity-40" style={{ color: 'var(--accent-hover)' }}>
-              {balance ? `Available: ${displayUsdc(balance)} · Max` : 'Balance loading...'}
-            </button>
+            {checkout ? (
+              <span style={{ color: 'var(--muted)' }}>{balance ? `Available: ${displayUsdc(balance)}` : 'Balance loading...'}</span>
+            ) : (
+              <button type="button" onClick={setMax} disabled={!balance || !balance.isPositive()} className="font-semibold disabled:opacity-40" style={{ color: 'var(--accent-hover)' }}>
+                {balance ? `Available: ${displayUsdc(balance)} · Max` : 'Balance loading...'}
+              </button>
+            )}
           </div>
         </div>
         {amountError && <p className="mt-1.5 text-xs" style={{ color: 'var(--danger)' }}>{amountError}</p>}

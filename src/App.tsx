@@ -1,23 +1,34 @@
 import { useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
+import { readMemo, REF_PATTERN } from '@/lib/invoice'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
 import { BalanceCard } from '@/components/BalanceCard'
 import { ConnectButton, Header } from '@/components/Header'
 import { History, type HistoryFilter } from '@/components/History'
+import { MerchantPanel } from '@/components/MerchantPanel'
 import { ReceivePanel } from '@/components/ReceivePanel'
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive' | 'activity'
+type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
-function readRequest() {
+function readRequest(): { to: string; amount: string; checkout?: { ref: string; memo: string } } {
   const params = new URLSearchParams(window.location.search)
   const to = params.get('to')?.trim() ?? ''
   const amount = params.get('amount')?.trim() ?? ''
-  return { to: isAddress(to) ? to : '', amount: /^\d*\.?\d{0,6}$/.test(amount) ? amount : '' }
+  const validTo = isAddress(to) ? to : ''
+  const validAmount = /^\d*\.?\d{0,6}$/.test(amount) ? amount : ''
+  const ref = params.get('ref')?.trim().toLowerCase() ?? ''
+  // A merchant invoice needs a recipient, a positive amount and a valid reference.
+  const isInvoice = !!validTo && Number(validAmount) > 0 && REF_PATTERN.test(ref)
+  return {
+    to: validTo,
+    amount: validAmount,
+    checkout: isInvoice ? { ref, memo: readMemo(params.get('memo')) } : undefined,
+  }
 }
 
 function NetworkBanner() {
@@ -47,11 +58,12 @@ const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
   { id: 'send', label: 'Send', Icon: ArrowUpRight },
   { id: 'receive', label: 'Receive', Icon: ArrowDownLeft },
   { id: 'activity', label: 'Activity', Icon: Activity },
+  { id: 'merchant', label: 'Merchant', Icon: Store },
 ]
 
 function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return (
-    <nav className="mb-4 grid grid-cols-4 gap-1 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
+    <nav className="mb-4 grid grid-cols-5 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
         const active = view === id
         return (
@@ -60,7 +72,7 @@ function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void
             type="button"
             onClick={() => onChange(id)}
             aria-current={active ? 'page' : undefined}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors sm:text-sm"
+            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
             style={{
               background: active ? 'var(--surface-strong)' : 'transparent',
               color: active ? 'var(--ink)' : 'var(--muted)',
@@ -171,14 +183,16 @@ export default function App() {
               <SendPanel
                 initialTo={request.to}
                 initialAmount={request.amount}
+                checkout={request.checkout}
                 onBack={() => {
-                  setRequest({ to: '', amount: '' })
+                  setRequest({ to: '', amount: '', checkout: undefined })
                   setView('home')
                 }}
               />
             )}
             {view === 'receive' && <ReceivePanel onBack={() => setView('home')} />}
             {view === 'activity' && <ActivityView />}
+            {view === 'merchant' && <MerchantPanel />}
           </main>
         )}
       </div>

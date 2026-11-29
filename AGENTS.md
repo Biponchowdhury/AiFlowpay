@@ -20,6 +20,10 @@ AiFlowpay: send and receive USDC on Arc Mainnet. Transfers call the existing USD
 - Token: USDC (6 decimals) (Address: 0x3600000000000000000000000000000000000000, Chain: Arc Mainnet; also the gas token)
 - Toasts: Sonner
 
+## Merchant gateway
+
+No backend and no contract. An invoice is a payment link (`?to&amount&ref&memo`). Payers send a normal USDC transfer with an 12-byte tag (`AFPY` + 8-byte ref) appended to the calldata; the USDC contract ignores trailing bytes (estimateGas verified on mainnet RPC). Paid status = an incoming transfer of the exact amount whose tx input carries the ref. Invoices live in localStorage per wallet. Scanning depth is limited by the history window.
+
 ## Key Files
 
 - `src/App.tsx` - Main application logic
