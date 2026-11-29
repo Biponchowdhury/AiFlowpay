@@ -49,7 +49,17 @@ function ChainSelect({ chains, value, onChange, label }: { chains: BridgeChain[]
   )
 }
 
-export default function BridgePanel() {
+export interface BridgePrefill {
+  from?: string
+  to?: string
+  amount?: string
+}
+
+const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+const resolveChain = (chains: BridgeChain[], name?: string) =>
+  name ? chains.find((c) => normalize(c.id) === normalize(name) || normalize(c.name) === normalize(name))?.id : undefined
+
+export default function BridgePanel({ initial }: { initial?: BridgePrefill }) {
   const { address, chainId, connector } = useAccount()
   const { switchChain, isPending: switching } = useSwitchChain()
   const queryClient = useQueryClient()
@@ -57,10 +67,10 @@ export default function BridgePanel() {
   const chainsQuery = useQuery({ queryKey: ['bridge-chains'], queryFn: loadBridgeChains, staleTime: Infinity })
   const chains = useMemo(() => chainsQuery.data ?? [], [chainsQuery.data])
 
-  const [fromId, setFromId] = useState('Arc')
-  const [toId, setToId] = useState('Base')
-  const [amountText, setAmountText] = useState('')
-  const [settled, setSettled] = useState('')
+  const [fromPick, setFromId] = useState<string>()
+  const [toPick, setToId] = useState<string>()
+  const [amountText, setAmountText] = useState(initial?.amount ?? '')
+  const [settled, setSettled] = useState(initial?.amount ?? '')
   const [phase, setPhase] = useState<Phase>('form')
   const [progress, setProgress] = useState<string[]>([])
   const [result, setResult] = useState<BridgeResult>()
@@ -73,6 +83,9 @@ export default function BridgePanel() {
     return () => clearTimeout(timer)
   }, [amountText])
 
+  const fromId = fromPick ?? resolveChain(chains, initial?.from) ?? 'Arc'
+  const requestedTo = toPick ?? resolveChain(chains, initial?.to) ?? 'Base'
+  const toId = requestedTo === fromId ? (fromId === 'Arc' ? 'Base' : 'Arc') : requestedTo
   const from = chains.find((c) => c.id === fromId)
   const to = chains.find((c) => c.id === toId)
   const amount = parseSafe(amountText)

@@ -1,13 +1,15 @@
 import { lazy, Suspense, useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users, ArrowLeftRight, Waypoints } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users, ArrowLeftRight, Waypoints, Bot } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
 import { readMemo, REF_PATTERN } from '@/lib/invoice'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
 import { BalanceCard } from '@/components/BalanceCard'
 import { ConnectButton, Header } from '@/components/Header'
 import { History, type HistoryFilter } from '@/components/History'
+import { AssistantPanel } from '@/components/AssistantPanel'
+import type { Action } from '@/lib/assistant'
 import { MerchantPanel } from '@/components/MerchantPanel'
 import { ReceivePanel } from '@/components/ReceivePanel'
 import { SplitPanel } from '@/components/SplitPanel'
@@ -16,7 +18,7 @@ const SwapPanel = lazy(() => import('@/components/SwapPanel'))
 const BridgePanel = lazy(() => import('@/components/BridgePanel'))
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split' | 'swap' | 'bridge'
+type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split' | 'swap' | 'bridge' | 'assistant'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
 function readRequest(): { to: string; amount: string; checkout?: { ref: string; memo: string } } {
@@ -59,6 +61,7 @@ function NetworkBanner() {
 
 const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
   { id: 'home', label: 'Home', Icon: Home },
+  { id: 'assistant', label: 'Assistant', Icon: Bot },
   { id: 'send', label: 'Send', Icon: ArrowUpRight },
   { id: 'receive', label: 'Receive', Icon: ArrowDownLeft },
   { id: 'activity', label: 'Activity', Icon: Activity },
@@ -93,6 +96,15 @@ function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void
       })}
     </nav>
   )
+}
+
+const VIEW_FOR_ACTION: Record<Action['kind'], View> = {
+  send: 'send',
+  swap: 'swap',
+  bridge: 'bridge',
+  split: 'split',
+  invoice: 'merchant',
+  receive: 'receive',
 }
 
 const FILTERS: Array<{ id: HistoryFilter; label: string }> = [
@@ -150,6 +162,8 @@ export default function App() {
   const { isConnected, isConnecting, isReconnecting, chainId } = useAccount()
   const rpc = useRpcCheck()
   const [request, setRequest] = useState(readRequest)
+  const [prefill, setPrefill] = useState<{ nonce: number; action?: Action }>({ nonce: 0 })
+  const act = prefill.action
   const [view, setView] = useState<View>(request.to ? 'send' : 'home')
   const wrongChain = isConnected && chainId !== ARC_CHAIN_ID
 
@@ -186,21 +200,30 @@ export default function App() {
                 <History title="Recent activity" filter="all" limit={5} onViewAll={() => setView('activity')} />
               </div>
             )}
+            {view === 'assistant' && (
+              <AssistantPanel
+                onAction={(action) => {
+                  setPrefill((current) => ({ nonce: current.nonce + 1, action }))
+                  setView(VIEW_FOR_ACTION[action.kind])
+                }}
+              />
+            )}
             {view === 'send' && !rpcMismatch && (
               <SendPanel
-                initialTo={request.to}
-                initialAmount={request.amount}
-                checkout={request.checkout}
+                key={prefill.nonce}
+                initialTo={act?.kind === 'send' ? (act.to ?? '') : request.to}
+                initialAmount={act?.kind === 'send' ? (act.amount ?? '') : request.amount}
+                checkout={act?.kind === 'send' ? undefined : request.checkout}
                 onBack={() => {
                   setRequest({ to: '', amount: '', checkout: undefined })
                   setView('home')
                 }}
               />
             )}
-            {view === 'receive' && <ReceivePanel onBack={() => setView('home')} />}
+            {view === 'receive' && <ReceivePanel key={prefill.nonce} initialAmount={act?.kind === 'receive' ? (act.amount ?? '') : ''} onBack={() => setView('home')} />}
             {view === 'activity' && <ActivityView />}
-            {view === 'merchant' && <MerchantPanel />}
-            {view === 'split' && !rpcMismatch && <SplitPanel />}
+            {view === 'merchant' && <MerchantPanel key={prefill.nonce} initial={act?.kind === 'invoice' ? act : undefined} />}
+            {view === 'split' && !rpcMismatch && <SplitPanel key={prefill.nonce} initial={act?.kind === 'split' ? act : undefined} />}
             {view === 'swap' && !rpcMismatch && (
               <Suspense
                 fallback={
@@ -209,7 +232,7 @@ export default function App() {
                   </div>
                 }
               >
-                <SwapPanel />
+                <SwapPanel key={prefill.nonce} initial={act?.kind === 'swap' ? act : undefined} />
               </Suspense>
             )}
             {view === 'bridge' && !rpcMismatch && (
@@ -220,7 +243,7 @@ export default function App() {
                   </div>
                 }
               >
-                <BridgePanel />
+                <BridgePanel key={prefill.nonce} initial={act?.kind === 'bridge' ? act : undefined} />
               </Suspense>
             )}
           </main>

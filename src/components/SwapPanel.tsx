@@ -47,17 +47,29 @@ function TokenSelect({ value, onChange, label }: { value: SwapSymbol; onChange: 
   )
 }
 
-export default function SwapPanel() {
+export interface SwapPrefill {
+  from?: SwapSymbol
+  to?: SwapSymbol
+  amount?: string
+}
+
+export default function SwapPanel({ initial }: { initial?: SwapPrefill }) {
   const { address, chainId, connector } = useAccount()
   const wrongChain = chainId !== ARC_CHAIN_ID
   const { switchChain, isPending: switching } = useSwitchChain()
   const queryClient = useQueryClient()
   const { balances, refetch: refetchBalances } = useSwapBalances()
 
-  const [tokenIn, setTokenIn] = useState<SwapSymbol>('USDC')
-  const [tokenOut, setTokenOut] = useState<SwapSymbol>(SWAP_TOKENS.find((t) => t.symbol !== 'USDC')?.symbol ?? 'USDC')
-  const [amountText, setAmountText] = useState('')
-  const [settled, setSettled] = useState('')
+  const available = (symbol?: SwapSymbol) => (symbol && tokenBySymbol(symbol) ? symbol : undefined)
+  const firstIn = available(initial?.from) ?? 'USDC'
+  const firstOut =
+    available(initial?.to) && available(initial?.to) !== firstIn
+      ? (initial?.to as SwapSymbol)
+      : (SWAP_TOKENS.find((t) => t.symbol !== firstIn)?.symbol ?? 'USDC')
+  const [tokenIn, setTokenIn] = useState<SwapSymbol>(firstIn)
+  const [tokenOut, setTokenOut] = useState<SwapSymbol>(firstOut)
+  const [amountText, setAmountText] = useState(initial?.amount ?? '')
+  const [settled, setSettled] = useState(initial?.amount ?? '')
   const [slippage, setSlippage] = useState(100)
   const [swapping, setSwapping] = useState(false)
   const [error, setError] = useState<string>()

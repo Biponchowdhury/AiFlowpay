@@ -10,9 +10,9 @@ import { getShareBase } from '@/lib/share'
 import { CopyButton } from '@/components/CopyButton'
 import { History } from '@/components/History'
 
-export function ReceivePanel({ onBack }: { onBack: () => void }) {
+export function ReceivePanel({ onBack, initialAmount = '' }: { onBack: () => void; initialAmount?: string }) {
   const { address } = useAccount()
-  const [amountText, setAmountText] = useState('')
+  const [amountText, setAmountText] = useState(initialAmount)
   const [shareBase, setShareBase] = useState<string>()
 
   // Resolve the shareable base once, so Copy and Share work inside a click.

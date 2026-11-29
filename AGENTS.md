@@ -36,6 +36,10 @@ Circle App Kit (`@circle-fin/app-kit`, lazy-loaded) swaps keyless from the user'
 
 Circle App Kit `bridge()` (CCTP, lazy-loaded) from the user's browser wallet via the viem provider adapter, keyless. Chains come from `kit.getSupportedChains()` (EVM mainnets with CCTP). Destination uses the Forwarding Service (`useForwarder: true`, recipient = connected address) so the user never signs on the destination chain. The wallet is switched to the source chain (adds the chain if unknown) only on the Bridge click; failed transfers resume with `retryBridge`, never a new bridge. Quotes verified live (Arc to Base/Ethereum, Base to Arc).
 
+## Assistant
+
+Rule-based (no LLM, no backend, no API key): `src/lib/assistant.ts` parses commands into an `Action`; `AssistantPanel` shows the plan and an explicit button that navigates to the real form with prefilled props (panels are remounted via `key={prefill.nonce}`). It never submits transactions. A true LLM assistant would need a server route holding a provider key.
+
 ## Key Files
 
 - `src/App.tsx` - Main application logic

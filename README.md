@@ -14,6 +14,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Payment splitter: divide one USDC amount between up to 10 wallets by percentage, with a review screen and per-payout progress. Each payout is a separate transfer you approve in your wallet
 - Swap USDC, EURC and cirBTC on Arc Mainnet with a live quote, fees, minimum received and slippage control, signed in your own wallet
 - Cross-chain USDC bridge between Arc and other CCTP chains (Ethereum, Base, Arbitrum and more) with a live fee quote, automatic delivery on the destination chain, and resume if a step fails
+- Payment assistant: type a request like "Send 5 USDC to 0x..." or "Bridge 10 USDC to Base" and it opens the matching form pre-filled. It also answers balance and history questions. It runs in your browser, never sends funds on its own, and you always review and confirm
 - Activity page with All, Sent and Received filters, plus a recent-activity preview on Home, read from Arc Mainnet
 
 On Arc, USDC is also the gas token, so there is one USDC balance and network fees are paid from it.

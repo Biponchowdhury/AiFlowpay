@@ -108,13 +108,13 @@ function InvoiceRow({
   )
 }
 
-export function MerchantPanel() {
+export function MerchantPanel({ initial }: { initial?: { amount?: string; memo?: string } }) {
   const { address } = useAccount()
   const queryClient = useQueryClient()
   const { invoices, create, remove, paid, checking, historyError, scannedFromTimestamp } = useInvoices()
   const { amount: balance } = useUsdcBalance()
-  const [amountText, setAmountText] = useState('')
-  const [memo, setMemo] = useState('')
+  const [amountText, setAmountText] = useState(initial?.amount ?? '')
+  const [memo, setMemo] = useState(initial?.memo?.slice(0, MEMO_MAX) ?? '')
   const [shareBase, setShareBase] = useState<string>()
 
   useEffect(() => {

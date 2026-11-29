@@ -26,7 +26,7 @@ const initialRows = (): Row[] => [
 
 const feeText = (fee: Amount) => (fee.isPositive() && fee.toFixed(6) === '0.000000' ? '< 0.000001' : fee.toFixed(6))
 
-export function SplitPanel() {
+export function SplitPanel({ initial }: { initial?: { total?: string; recipients: string[] } }) {
   const { address, chainId } = useAccount()
   const wrongChain = chainId !== ARC_CHAIN_ID
   const { switchChain, isPending: switching } = useSwitchChain()
@@ -35,8 +35,13 @@ export function SplitPanel() {
   const { writeContractAsync } = useWriteContract()
   const { amount: balance, refetch: refetchBalance } = useUsdcBalance()
 
-  const [totalText, setTotalText] = useState('')
-  const [rows, setRows] = useState<Row[]>(initialRows)
+  const [totalText, setTotalText] = useState(initial?.total ?? '')
+  const [rows, setRows] = useState<Row[]>(() => {
+    const recipients = initial?.recipients.slice(0, MAX_RECIPIENTS) ?? []
+    if (recipients.length < 2) return initialRows()
+    const percents = evenPercents(recipients.length)
+    return recipients.map((address, i) => ({ id: nextId++, address, percent: percents[i] }))
+  })
   const [stage, setStage] = useState<'form' | 'review' | 'run'>('form')
   const [plan, setPlan] = useState<Payout[]>([])
   const [states, setStates] = useState<PayoutState[]>([])
