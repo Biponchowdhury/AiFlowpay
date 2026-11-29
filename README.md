@@ -1,0 +1,39 @@
+# AiFlowpay
+
+A simple wallet app for sending and receiving USDC on Arc Mainnet. Connect MetaMask or another EVM wallet, send USDC, share your address or a payment request, and see your real USDC transaction history.
+
+Built with [Arc Studio](https://studio.arc.io)
+
+## Features
+
+- Connect an injected wallet, see your address and USDC balance, copy or disconnect
+- Detects the connected network and offers a one-click switch to Arc Mainnet
+- Send USDC with address and amount checks, a fee estimate, a review screen, and pending, success or failed status with an explorer link
+- Receive USDC with a QR code, copy and share, and shareable payment requests
+- Transaction history of sent and received USDC read from Arc Mainnet
+
+On Arc, USDC is also the gas token, so there is one USDC balance and network fees are paid from it.
+
+## Tech stack
+
+React, TypeScript, Vite, Tailwind CSS, wagmi, viem, ConnectKit.
+
+## Development
+
+Prerequisites: [Bun](https://bun.sh).
+
+```
+bun install
+bun run dev
+bun run build
+bun run check
+```
+
+### Environment variables
+
+- `VITE_ARC_RPC_URL` (optional): override the Arc Mainnet RPC endpoint (https only). The app verifies it reports chain ID 5042 and disables sending if it does not.
+
+## Notes
+
+- The app calls the existing USDC contract directly. No custom smart contract is needed or deployed.
+- Transfers use real USDC and cannot be reversed. Review everything independently before relying on this app.
