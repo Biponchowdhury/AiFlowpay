@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users, ArrowLeftRight } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck, Store, Users, ArrowLeftRight, Waypoints } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
 import { readMemo, REF_PATTERN } from '@/lib/invoice'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
@@ -13,9 +13,10 @@ import { ReceivePanel } from '@/components/ReceivePanel'
 import { SplitPanel } from '@/components/SplitPanel'
 
 const SwapPanel = lazy(() => import('@/components/SwapPanel'))
+const BridgePanel = lazy(() => import('@/components/BridgePanel'))
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split' | 'swap'
+type View = 'home' | 'send' | 'receive' | 'activity' | 'merchant' | 'split' | 'swap' | 'bridge'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
 function readRequest(): { to: string; amount: string; checkout?: { ref: string; memo: string } } {
@@ -64,11 +65,12 @@ const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
   { id: 'merchant', label: 'Merchant', Icon: Store },
   { id: 'split', label: 'Split', Icon: Users },
   { id: 'swap', label: 'Swap', Icon: ArrowLeftRight },
+  { id: 'bridge', label: 'Bridge', Icon: Waypoints },
 ]
 
 function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return (
-    <nav className="mb-4 grid grid-cols-7 gap-0.5 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
+    <nav className="mb-4 flex gap-0.5 overflow-x-auto rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
         const active = view === id
         return (
@@ -77,7 +79,7 @@ function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void
             type="button"
             onClick={() => onChange(id)}
             aria-current={active ? 'page' : undefined}
-            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
+            className="flex min-h-12 min-w-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
             style={{
               background: active ? 'var(--surface-strong)' : 'transparent',
               color: active ? 'var(--ink)' : 'var(--muted)',
@@ -208,6 +210,17 @@ export default function App() {
                 }
               >
                 <SwapPanel />
+              </Suspense>
+            )}
+            {view === 'bridge' && !rpcMismatch && (
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--muted)' }}>
+                    <Loader2 className="size-4 animate-spin" /> Loading bridge...
+                  </div>
+                }
+              >
+                <BridgePanel />
               </Suspense>
             )}
           </main>

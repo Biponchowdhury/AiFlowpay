@@ -32,6 +32,10 @@ No contract. Percentages (2 decimals, basis points) split one total into per-rec
 
 Circle App Kit (`@circle-fin/app-kit`, lazy-loaded) swaps keyless from the user's browser wallet via the viem provider adapter; no API key. On Arc the service accepts only USDC, EURC and cirBTC. Estimates verified against the live service; swaps are never auto-executed. EURC/cirBTC addresses live in `.env` as VITE_ARC_EURC_ADDRESS / VITE_ARC_CIRBTC_ADDRESS (symbol and decimals verified onchain: EURC 6, cirBTC 8).
 
+## Bridge
+
+Circle App Kit `bridge()` (CCTP, lazy-loaded) from the user's browser wallet via the viem provider adapter, keyless. Chains come from `kit.getSupportedChains()` (EVM mainnets with CCTP). Destination uses the Forwarding Service (`useForwarder: true`, recipient = connected address) so the user never signs on the destination chain. The wallet is switched to the source chain (adds the chain if unknown) only on the Bridge click; failed transfers resume with `retryBridge`, never a new bridge. Quotes verified live (Arc to Base/Ethereum, Base to Arc).
+
 ## Key Files
 
 - `src/App.tsx` - Main application logic
