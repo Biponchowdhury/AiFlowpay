@@ -10,7 +10,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Detects the connected network and offers a one-click switch to Arc Mainnet
 - Send USDC with address and amount checks, a fee estimate, a review screen, and pending, success or failed status with an explorer link
 - Receive USDC with a QR code, copy and share, and shareable payment requests
-- Transaction history of sent and received USDC read from Arc Mainnet
+- Activity page with All, Sent and Received filters, plus a recent-activity preview on Home, read from Arc Mainnet
 
 On Arc, USDC is also the gas token, so there is one USDC balance and network fees are paid from it.
 

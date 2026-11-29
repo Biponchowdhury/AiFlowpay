@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { isAddress } from 'viem'
-import { AlertTriangle, Loader2, ShieldCheck } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, Home, Loader2, ShieldCheck } from 'lucide-react'
 import { ARC_CHAIN_ID, NETWORK_NAME } from '@/lib/arc'
 import { useRpcCheck } from '@/hooks/useRpcCheck'
 import { BalanceCard } from '@/components/BalanceCard'
 import { ConnectButton, Header } from '@/components/Header'
-import { History } from '@/components/History'
+import { History, type HistoryFilter } from '@/components/History'
 import { ReceivePanel } from '@/components/ReceivePanel'
 import { SendPanel } from '@/components/SendPanel'
 
-type View = 'home' | 'send' | 'receive'
+type View = 'home' | 'send' | 'receive' | 'activity'
 
 /** A payment-request link opens Send with the recipient (and amount) pre-filled. */
 function readRequest() {
@@ -38,6 +38,74 @@ function NetworkBanner() {
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+const TABS: Array<{ id: View; label: string; Icon: typeof Home }> = [
+  { id: 'home', label: 'Home', Icon: Home },
+  { id: 'send', label: 'Send', Icon: ArrowUpRight },
+  { id: 'receive', label: 'Receive', Icon: ArrowDownLeft },
+  { id: 'activity', label: 'Activity', Icon: Activity },
+]
+
+function TabBar({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+  return (
+    <nav className="mb-4 grid grid-cols-4 gap-1 rounded-2xl p-1" style={{ background: 'var(--surface-muted)' }} aria-label="Main">
+      {TABS.map(({ id, label, Icon }) => {
+        const active = view === id
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            aria-current={active ? 'page' : undefined}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors sm:text-sm"
+            style={{
+              background: active ? 'var(--surface-strong)' : 'transparent',
+              color: active ? 'var(--ink)' : 'var(--muted)',
+              boxShadow: active ? '0 1px 3px rgba(18,45,69,0.1)' : 'none',
+            }}
+          >
+            <Icon className="size-4" />
+            {label}
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+const FILTERS: Array<{ id: HistoryFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'sent', label: 'Sent' },
+  { id: 'received', label: 'Received' },
+]
+
+function ActivityView() {
+  const [filter, setFilter] = useState<HistoryFilter>('all')
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2" role="tablist" aria-label="Filter activity">
+        {FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={filter === id}
+            onClick={() => setFilter(id)}
+            className="min-h-10 rounded-full px-4 text-sm font-semibold"
+            style={{
+              background: filter === id ? 'var(--accent)' : 'var(--surface-strong)',
+              color: filter === id ? '#fff' : 'var(--ink-2)',
+              border: '1px solid var(--border)',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <History title="Activity" filter={filter} />
     </div>
   )
 }
@@ -88,6 +156,7 @@ export default function App() {
         ) : (
           <main>
             {wrongChain && <NetworkBanner />}
+            <TabBar view={view} onChange={setView} />
             {view === 'home' && (
               <div className="space-y-4">
                 <BalanceCard
@@ -95,7 +164,7 @@ export default function App() {
                   onReceive={() => setView('receive')}
                   actionsDisabled={!!wrongChain || !!rpcMismatch}
                 />
-                <History title="Transaction history" filter="all" />
+                <History title="Recent activity" filter="all" limit={5} onViewAll={() => setView('activity')} />
               </div>
             )}
             {view === 'send' && !rpcMismatch && (
@@ -109,6 +178,7 @@ export default function App() {
               />
             )}
             {view === 'receive' && <ReceivePanel onBack={() => setView('home')} />}
+            {view === 'activity' && <ActivityView />}
           </main>
         )}
       </div>

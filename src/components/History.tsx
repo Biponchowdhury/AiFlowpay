@@ -7,9 +7,14 @@ import { displayUsdc, usdcFromRaw } from '@/lib/usdc'
 import { useTransfers, type UsdcTransfer } from '@/hooks/useTransfers'
 import { useUsdcBalance } from '@/hooks/useUsdcBalance'
 
+export type HistoryFilter = 'all' | 'sent' | 'received'
+
 interface Props {
   title: string
-  filter: 'all' | 'received'
+  filter: HistoryFilter
+  /** Show only the newest N rows and a link to the full activity page. */
+  limit?: number
+  onViewAll?: () => void
 }
 
 function Row({ transfer }: { transfer: UsdcTransfer }) {
@@ -69,7 +74,7 @@ function Row({ transfer }: { transfer: UsdcTransfer }) {
   )
 }
 
-export function History({ title, filter }: Props) {
+export function History({ title, filter, limit, onViewAll }: Props) {
   const { address } = useAccount()
   const { amount } = useUsdcBalance()
   const query = useTransfers(address)
@@ -89,12 +94,15 @@ export function History({ title, filter }: Props) {
     const all = (pages ?? []).flatMap((page) => page.transfers)
     const unique = new Map(all.map((t) => [t.id, t]))
     return [...unique.values()]
-      .filter((t) => (filter === 'received' ? t.direction !== 'sent' : true))
+      .filter((t) =>
+        filter === 'received' ? t.direction !== 'sent' : filter === 'sent' ? t.direction !== 'received' : true,
+      )
       .sort((a, b) =>
         a.blockNumber === b.blockNumber ? b.logIndex - a.logIndex : a.blockNumber > b.blockNumber ? -1 : 1,
       )
   }, [pages, filter])
 
+  const visible = limit ? transfers.slice(0, limit) : transfers
   const last = pages?.[pages.length - 1]
   const searchedSince = last?.scannedFromTimestamp ? formatDateTime(last.scannedFromTimestamp) : undefined
   const busy = query.isFetching
@@ -129,13 +137,17 @@ export function History({ title, filter }: Props) {
 
       {!query.isLoading && transfers.length === 0 && !query.isError && (
         <p className="py-6 text-center text-sm" style={{ color: 'var(--muted)' }}>
-          {filter === 'received' ? 'No incoming USDC found yet.' : 'No USDC transfers found yet.'}
+          {filter === 'received'
+            ? 'No incoming USDC found yet.'
+            : filter === 'sent'
+              ? 'No sent USDC found yet.'
+              : 'No USDC transfers found yet.'}
         </p>
       )}
 
-      {transfers.length > 0 && (
+      {visible.length > 0 && (
         <ul className="space-y-2.5">
-          {transfers.map((transfer) => (
+          {visible.map((transfer) => (
             <Row key={transfer.id} transfer={transfer} />
           ))}
         </ul>
@@ -146,7 +158,12 @@ export function History({ title, filter }: Props) {
           <p className="text-xs" style={{ color: 'var(--subtle)' }}>
             {searchedSince ? `Searched back to ${searchedSince}.` : 'Searched recent blocks.'}
           </p>
-          {query.hasNextPage && (
+          {limit && onViewAll && (
+            <button type="button" onClick={onViewAll} className="btn-ghost mt-2">
+              View all activity
+            </button>
+          )}
+          {!limit && query.hasNextPage && (
             <button
               type="button"
               onClick={() => void query.fetchNextPage()}
